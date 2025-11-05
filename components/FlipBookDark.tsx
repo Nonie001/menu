@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useRef } from 'react';
 import HTMLFlipBook from 'react-pageflip';
 import MenuBookPage from './MenuBookPage';
 import { MenuItem, MenuCategory } from '@/types/menu';
-import { MousePointer, QrCode, Circle } from 'lucide-react';
+
 
 interface FlipBookDarkProps {
   menuItems: MenuItem[];
@@ -13,7 +13,6 @@ interface FlipBookDarkProps {
 
 const FlipBookDark: React.FC<FlipBookDarkProps> = ({ menuItems, restaurantName }) => {
   const bookRef = useRef<any>(null);
-  const [currentPage, setCurrentPage] = useState(0);
 
   // Group items by category
   const groupedItems = menuItems.reduce((acc, item) => {
@@ -45,9 +44,9 @@ const FlipBookDark: React.FC<FlipBookDarkProps> = ({ menuItems, restaurantName }
     return titles[category];
   };
 
-  // Split items into pages (4 items per page for better spacing)
+  // Split items into pages (4 items per page for optimal display)
   const pages: Array<{ items: MenuItem[]; categoryTitle?: string; startIndex: number }> = [];
-  const ITEMS_PER_PAGE = 4;
+  const ITEMS_PER_PAGE = 4; // ปรับเป็น 4 รายการต่อหน้า
 
   let globalItemIndex = 0; // ตัวนับรายการทั้งหมด
 
@@ -60,76 +59,95 @@ const FlipBookDark: React.FC<FlipBookDarkProps> = ({ menuItems, restaurantName }
       const pageItems = items.slice(i, i + ITEMS_PER_PAGE);
       pages.push({
         items: pageItems,
-        categoryTitle: i === 0 ? categoryTitle : undefined,
+        categoryTitle: categoryTitle, // แสดงหัวข้อทุกหน้า
         startIndex: globalItemIndex
       });
       globalItemIndex += pageItems.length;
     }
   });
 
-  const totalPages = pages.length + 2; // +2 for cover and back
 
-  const handleFlip = useCallback((e: any) => {
-    setCurrentPage(e.data);
-  }, []);
 
-  const nextPage = () => {
-    bookRef.current?.pageFlip()?.flipNext();
-  };
-
-  const prevPage = () => {
-    bookRef.current?.pageFlip()?.flipPrev();
-  };
-
-  // Get page size based on screen - ปรับให้เล็กลงเพื่อไม่ทับปุ่ม
+  // Maximum Possible Size - ขนาดใหญ่สุดที่เป็นไปได้
   const getPageSize = () => {
     if (typeof window !== 'undefined') {
       const width = window.innerWidth;
+      const height = window.innerHeight;
+      
+      // ใช้อัตราส่วน 3:4.2 (width:height) สูงขึ้นนิดหนึ่ง
+      const aspectRatio = 3 / 4.2; // 0.714 - สูงขึ้นเล็กน้อย
+      
       if (width < 640) {
-        return { width: 350, height: 500 };
+        // Mobile: เต็มที่สุดที่ทำได้
+        const baseWidth = Math.min(width * 0.85, 650);
+        return { 
+          width: baseWidth, 
+          height: baseWidth / aspectRatio 
+        };
       } else if (width < 1024) {
-        return { width: 420, height: 600 };
+        // Tablet: เกือบเต็มจอ
+        const baseWidth = Math.min(width * 0.80, 750);
+        return { 
+          width: baseWidth, 
+          height: baseWidth / aspectRatio 
+        };
+      } else if (width < 1440) {
+        // Desktop: เต็มจอเกือบหมด
+        const baseWidth = Math.min(width * 0.70, 900);
+        return { 
+          width: baseWidth, 
+          height: baseWidth / aspectRatio 
+        };
+      } else {
+        // Large Desktop: เต็มจอสุดๆ
+        const baseWidth = Math.min(width * 0.65, 1000);
+        return { 
+          width: baseWidth, 
+          height: baseWidth / aspectRatio 
+        };
       }
-      return { width: 460, height: 680 };
     }
-    return { width: 460, height: 680 };
+    return { width: 800, height: 1120 };
   };
 
   const pageSize = getPageSize();
 
   return (
-    <div className="flex flex-col items-center px-4 h-full">
-      {/* FlipBook Container */}
-      <div className="relative mx-auto max-w-4xl flex-1 flex items-center justify-center py-4" style={{ paddingBottom: '20px' }}>
-        {/* Book Shadow */}
-        <div className="absolute inset-0 blur-3xl bg-amber-600/20 transform scale-95" />
+    <div className="w-full h-full flex items-center justify-center overflow-hidden">
+      {/* Luxury FlipBook Container */}
+      <div className="relative">
+        {/* Premium Ambient Lighting */}
+        <div className="absolute -inset-20 bg-gradient-radial from-amber-500/10 via-orange-500/5 to-transparent blur-3xl" />
+        <div className="absolute -inset-10 bg-gradient-radial from-yellow-400/8 via-transparent to-transparent blur-2xl" />
         
-        {/* FlipBook */}
-        <div className="relative z-10 flipbook-container shadow-2xl">
+        {/* Main Book Shadow */}
+        <div className="absolute inset-0 bg-black/60 blur-2xl transform translate-y-4 scale-105" />
+        
+        {/* Premium FlipBook */}
+        <div className="relative z-20 flipbook-container">
           <HTMLFlipBook
             ref={bookRef}
             width={pageSize.width}
             height={pageSize.height}
             size="fixed"
-            minWidth={350}
-            maxWidth={460}
-            minHeight={500}
-            maxHeight={680}
-            maxShadowOpacity={0.8}
+            minWidth={450}
+            maxWidth={1000}
+            minHeight={550}
+            maxHeight={1400}
+            maxShadowOpacity={0.9}
             showCover={true}
             mobileScrollSupport={false}
-            onFlip={handleFlip}
             className="flipbook"
             style={{}}
             startPage={0}
             drawShadow={true}
-            flippingTime={1000}
+            flippingTime={800}
             usePortrait={true}
             startZIndex={0}
             autoSize={false}
             clickEventForward={true}
             useMouseEvents={true}
-            swipeDistance={50}
+            swipeDistance={30}
             showPageCorners={true}
             disableFlipByClick={false}
           >
@@ -152,56 +170,6 @@ const FlipBookDark: React.FC<FlipBookDarkProps> = ({ menuItems, restaurantName }
           </HTMLFlipBook>
         </div>
       </div>
-
-      {/* Navigation Controls */}
-      <div className="flex flex-col items-center gap-3 py-4 bg-black/80 backdrop-blur-md border-t border-zinc-700/50 w-full flex-shrink-0">
-        {/* Page Navigation */}
-        <div className="flex items-center justify-center gap-4">
-          <button
-            onClick={prevPage}
-            disabled={currentPage === 0}
-            className="nav-button"
-            aria-label="Previous page"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-
-          <div className="text-zinc-400 text-sm px-4 py-2 bg-zinc-900 rounded-lg">
-            {currentPage + 1} / {totalPages}
-          </div>
-
-          <button
-            onClick={nextPage}
-            disabled={currentPage >= totalPages - 1}
-            className="nav-button"
-            aria-label="Next page"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center justify-center gap-3">
-          <button className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg transition-colors duration-200 shadow-lg text-sm font-medium">
-            <QrCode className="w-4 h-4 inline-block mr-2" />
-            QR Menu
-          </button>
-          <button className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors duration-200 shadow-lg text-sm font-medium">
-            <MousePointer className="w-4 h-4 inline-block mr-2" />
-            สั่งอาหาร
-          </button>
-          <button className="bg-zinc-800 hover:bg-zinc-700 text-white px-4 py-2 rounded-lg transition-colors duration-200 shadow-lg text-sm font-medium">
-            <Circle className="w-4 h-4 inline-block mr-2" />
-            ติดต่อเรา
-          </button>
-        </div>
-      </div>
-
-
     </div>
   );
 };

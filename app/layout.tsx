@@ -28,9 +28,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th">
+    <html lang="th" className="h-full w-full">
       <body
-        className={`${prompt.variable} ${playfair.variable} antialiased`}
+        className={`${prompt.variable} ${playfair.variable} antialiased h-full w-full m-0 p-0`}
         style={{ fontFamily: 'var(--font-prompt)' }}
       >
         {children}
